@@ -135,7 +135,7 @@ class _HampersPageState extends State<HampersPage> {
           .from('hampers')
           .update({'box_type_id': _boxId, 'message': m.isEmpty ? null : m})
           .eq('id', _hamperId!);
-      if (mounted) context.push('/checkout');
+      if (mounted) context.push('/checkout?mode=hamper');
     } on PostgrestException catch (e) {
       if (mounted) showMsg(context, e.message);
     } finally {

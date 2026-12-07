@@ -20,6 +20,9 @@ import '../../features/checkout/presentation/payment_page.dart';
 import '../../features/hampers/presentation/hampers_page.dart';
 import '../../features/profile/presentation/address_form_page.dart';
 import '../../features/profile/presentation/address_page.dart';
+import '../../features/notifications/presentation/notifications_page.dart';
+import '../../features/orders/presentation/order_detail_page.dart';
+import '../../features/orders/presentation/orders_page.dart';
 
 const _tabs = ['/home', '/catalog', '/hampers', '/notifications', '/profile'];
 
@@ -69,10 +72,10 @@ GoRouter buildRouter(AuthProvider auth) {
         path: '/addresses/form',
         builder: (c, s) => const AddressFormPage(),
       ),
-      GoRoute(path: '/checkout', builder: (c, s) => const CheckoutPage()),
       GoRoute(
-        path: '/payment/:id',
-        builder: (c, s) => PaymentPage(orderId: s.pathParameters['id']!),
+        path: '/checkout',
+        builder: (c, s) =>
+            CheckoutPage(mode: s.uri.queryParameters['mode'] ?? 'direct'),
       ),
       GoRoute(
         path: '/order-success/:id',
@@ -81,6 +84,11 @@ GoRouter buildRouter(AuthProvider auth) {
       GoRoute(
         path: '/store/:id',
         builder: (c, s) => StoreDetailPage(id: s.pathParameters['id']!),
+      ),
+      GoRoute(path: '/orders', builder: (c, s) => const OrdersPage()),
+      GoRoute(
+        path: '/orders/:id',
+        builder: (c, s) => OrderDetailPage(id: s.pathParameters['id']!),
       ),
       ShellRoute(
         builder: (c, s, child) =>
@@ -97,10 +105,7 @@ GoRouter buildRouter(AuthProvider auth) {
           ),
           GoRoute(
             path: '/notifications',
-            builder: (c, s) => const PlaceholderPage(
-              title: 'Notifikasi',
-              note: 'Dibuat di tahap 7e.',
-            ),
+            builder: (c, s) => const NotificationsPage(),
           ),
           GoRoute(path: '/profile', builder: (c, s) => const ProfilePage()),
         ],

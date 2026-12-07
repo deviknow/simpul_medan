@@ -50,3 +50,4 @@
             <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="ovo"/></intent>
     </queries>
 </manifest>
+ 

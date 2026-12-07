@@ -8,7 +8,8 @@ import '../../../core/utils/helpers.dart';
 import '../../cart/logic/cart_provider.dart';
 
 class CheckoutPage extends StatefulWidget {
-  const CheckoutPage({super.key});
+  final String mode; // 'direct' atau 'hamper'
+  const CheckoutPage({super.key, this.mode = 'direct'});
   @override
   State<CheckoutPage> createState() => _CheckoutPageState();
 }
@@ -19,6 +20,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
   String? _loadError, _voucherError, _addrId, _payCode;
   List<Map<String, dynamic>> _addresses = [], _methods = [], _hItems = [];
   Map<String, dynamic>? _hamper, _calc;
+
+  bool get _isHamper => widget.mode == 'hamper';
 
   @override
   void initState() {
@@ -42,14 +45,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final code = context.read<CartProvider>().voucherCode;
     try {
       _calc = Map<String, dynamic>.from(
-        await _db.rpc('preview_checkout', params: {'p_code': code}),
+        await _db.rpc(
+          'preview_checkout',
+          params: {'p_code': code, 'p_mode': widget.mode},
+        ),
       );
       _voucherError = null;
     } on PostgrestException catch (e) {
       if (code == null) rethrow;
       _voucherError = e.message;
       _calc = Map<String, dynamic>.from(
-        await _db.rpc('preview_checkout', params: {'p_code': null}),
+        await _db.rpc(
+          'preview_checkout',
+          params: {'p_code': null, 'p_mode': widget.mode},
+        ),
       );
     }
   }
@@ -74,6 +83,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       _hItems = List<Map<String, dynamic>>.from(h['hamper_items'] ?? [])
           .where((i) => i['products'] != null)
           .toList();
+      if (!_isHamper) _hItems = [];
       await _recalc();
       if (mounted) setState(() => _loading = false);
     } catch (e) {
@@ -139,6 +149,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           'p_address_id': _addrId,
           'p_payment_code': _payCode,
           'p_voucher_code': cart.voucherCode,
+          'p_mode': widget.mode,
         },
       );
       cart.clearVoucher();
@@ -214,7 +225,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
-    final direct = cart.items.where((i) => i.selected).toList();
+    final direct = _isHamper
+        ? <CartItem>[]
+        : cart.items.where((i) => i.selected).toList();
     final hasHamper = _hItems.isNotEmpty;
 
     if (_loading) {
@@ -351,7 +364,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ],
               ),
               action: TextButton(
-                onPressed: () => context.push('/cart'),
+                onPressed: () => context.pop(),
                 child: const Text('Ubah'),
               ),
             ),
@@ -405,7 +418,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ],
               ),
               action: TextButton(
-                onPressed: () => context.go('/hampers'),
+                onPressed: () => context.pop(),
                 child: const Text('Ubah'),
               ),
             ),

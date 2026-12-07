@@ -80,8 +80,22 @@ class _OrderSuccessPageState extends State<OrderSuccessPage> {
                       style: TextStyle(color: AppColors.muted),
                     ),
                     const SizedBox(height: 28),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(220, 48),
+                        foregroundColor: AppColors.green,
+                        side: const BorderSide(color: AppColors.green),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () => context.go('/orders/${widget.orderId}'),
+                      child: const Text('Lihat Pesanan'),
+                    ),
+                    const SizedBox(height: 10),
                     ElevatedButton(
                       onPressed: () => context.go('/home'),
+
                       child: const Text('Kembali ke Home'),
                     ),
                   ],
