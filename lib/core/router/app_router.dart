@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/admin/presentation/dashboard_page.dart';
+import '../../features/auth/logic/auth_provider.dart';
+import '../../features/auth/presentation/login_page.dart';
+import '../../features/auth/presentation/register_page.dart';
+import '../../features/catalog/presentation/catalog_page.dart';
+import '../../features/catalog/presentation/home_page.dart';
+import '../../features/profile/presentation/profile_page.dart';
+import '../widgets/placeholder_page.dart';
+
+const _tabs = ['/home', '/catalog', '/hampers', '/notifications', '/profile'];
+
+GoRouter buildRouter(AuthProvider auth) {
+  return GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: auth,
+    redirect: (context, state) {
+      final loc = state.matchedLocation;
+      if (auth.loading) return loc == '/splash' ? null : '/splash';
+
+      final onAuthPage = loc == '/login' || loc == '/register';
+      if (auth.user == null || auth.role == null) {
+        return onAuthPage ? null : '/login';
+      }
+      final home = auth.isStaff ? '/dashboard' : '/home';
+      if (onAuthPage || loc == '/splash' || loc == '/') return home;
+      if (auth.isStaff && !loc.startsWith('/dashboard')) return '/dashboard';
+      if (!auth.isStaff && loc.startsWith('/dashboard')) return '/home';
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (c, s) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(path: '/login', builder: (c, s) => const LoginPage()),
+      GoRoute(path: '/register', builder: (c, s) => const RegisterPage()),
+      GoRoute(path: '/dashboard', builder: (c, s) => const DashboardPage()),
+      GoRoute(
+        path: '/cart',
+        builder: (c, s) => const PlaceholderPage(
+            title: 'Keranjang', note: 'Dibuat di tahap 6b.')),
+      ShellRoute(
+        builder: (c, s, child) => _MainShell(location: s.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: '/home', builder: (c, s) => const HomePage()),
+          GoRoute(path: '/catalog', builder: (c, s) => const CatalogPage()),
+          GoRoute(
+              path: '/hampers',
+              builder: (c, s) => const PlaceholderPage(
+                  title: 'Custom Hampers', note: 'Dibuat di tahap 7b.')),
+          GoRoute(
+              path: '/notifications',
+              builder: (c, s) => const PlaceholderPage(
+                  title: 'Notifikasi', note: 'Dibuat di tahap 7e.')),
+          GoRoute(path: '/profile', builder: (c, s) => const ProfilePage()),
+        ],
+      ),
+    ],
+  );
+}
+
+class _MainShell extends StatelessWidget {
+  final String location;
+  final Widget child;
+  const _MainShell({required this.location, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final idx = _tabs.indexOf(location).clamp(0, _tabs.length - 1);
+    return Scaffold(
+      body: child,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: idx,
+        onDestinationSelected: (i) => context.go(_tabs[i]),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Katalog'),
+          NavigationDestination(icon: Icon(Icons.card_giftcard_outlined), selectedIcon: Icon(Icons.card_giftcard), label: 'Hampers'),
+          NavigationDestination(icon: Icon(Icons.notifications_outlined), selectedIcon: Icon(Icons.notifications), label: 'Notifikasi'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profil'),
+        ],
+      ),
+    );
+  }
+}

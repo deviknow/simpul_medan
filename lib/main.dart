@@ -1,53 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/env.dart';
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/logic/auth_provider.dart';
+import 'features/cart/logic/cart_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Env.assertConfigured();
-  await Supabase.initialize(
-    url: Env.supabaseUrl,
-    anonKey: Env.supabaseAnonKey,
-  );
-  runApp(const ConnectionTestApp());
+  await Supabase.initialize(url: Env.supabaseUrl, anonKey: Env.supabaseAnonKey);
+  runApp(MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ChangeNotifierProvider(create: (_) => CartProvider(), lazy: false),
+    ],
+    child: const SimpulMedanApp(),
+  ));
 }
 
-class ConnectionTestApp extends StatelessWidget {
-  const ConnectionTestApp({super.key});
+class SimpulMedanApp extends StatefulWidget {
+  const SimpulMedanApp({super.key});
+  @override
+  State<SimpulMedanApp> createState() => _SimpulMedanAppState();
+}
+
+class _SimpulMedanAppState extends State<SimpulMedanApp> {
+  late final _router = buildRouter(context.read<AuthProvider>());
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Tes Koneksi Supabase')),
-        body: FutureBuilder<String>(
-          future: _check(),
-          builder: (context, snap) {
-            if (snap.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(snap.data ?? 'Tidak ada hasil',
-                    textAlign: TextAlign.center),
-              ),
-            );
-          },
-        ),
-      ),
+    return MaterialApp.router(
+      title: 'Simpul Medan',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      routerConfig: _router,
     );
-  }
-
-  Future<String> _check() async {
-    try {
-      await Supabase.instance.client.from('tes_koneksi').select().limit(1);
-      return 'Terhubung. Query berhasil.';
-    } on PostgrestException catch (e) {
-      return 'Terhubung ke Supabase (server merespons).\n'
-          'Kode: ${e.code}\n${e.message}';
-    } catch (e) {
-      return 'GAGAL terhubung:\n$e';
-    }
   }
 }
