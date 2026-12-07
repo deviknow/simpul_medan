@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../features/admin/presentation/dashboard_page.dart';
 import '../../features/auth/logic/auth_provider.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/register_page.dart';
+import '../../features/cart/presentation/cart_page.dart';
+import '../../features/cart/presentation/voucher_page.dart';
 import '../../features/catalog/presentation/catalog_page.dart';
 import '../../features/catalog/presentation/home_page.dart';
+import '../../features/catalog/presentation/product_detail_page.dart';
+import '../../features/catalog/presentation/product_reviews_page.dart';
+import '../../features/catalog/presentation/store_detail_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../widgets/placeholder_page.dart';
 
@@ -38,23 +44,40 @@ GoRouter buildRouter(AuthProvider auth) {
       GoRoute(path: '/login', builder: (c, s) => const LoginPage()),
       GoRoute(path: '/register', builder: (c, s) => const RegisterPage()),
       GoRoute(path: '/dashboard', builder: (c, s) => const DashboardPage()),
+      GoRoute(path: '/cart', builder: (c, s) => const CartPage()),
+      GoRoute(path: '/vouchers', builder: (c, s) => const VoucherPage()),
       GoRoute(
-        path: '/cart',
-        builder: (c, s) => const PlaceholderPage(
-            title: 'Keranjang', note: 'Dibuat di tahap 6b.')),
+        path: '/product/:id',
+        builder: (c, s) => ProductDetailPage(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/product/:id/reviews',
+        builder: (c, s) => ProductReviewsPage(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/store/:id',
+        builder: (c, s) => StoreDetailPage(id: s.pathParameters['id']!),
+      ),
       ShellRoute(
-        builder: (c, s, child) => _MainShell(location: s.matchedLocation, child: child),
+        builder: (c, s, child) =>
+            _MainShell(location: s.matchedLocation, child: child),
         routes: [
           GoRoute(path: '/home', builder: (c, s) => const HomePage()),
           GoRoute(path: '/catalog', builder: (c, s) => const CatalogPage()),
           GoRoute(
-              path: '/hampers',
-              builder: (c, s) => const PlaceholderPage(
-                  title: 'Custom Hampers', note: 'Dibuat di tahap 7b.')),
+            path: '/hampers',
+            builder: (c, s) => const PlaceholderPage(
+              title: 'Custom Hampers',
+              note: 'Dibuat di tahap 7b.',
+            ),
+          ),
           GoRoute(
-              path: '/notifications',
-              builder: (c, s) => const PlaceholderPage(
-                  title: 'Notifikasi', note: 'Dibuat di tahap 7e.')),
+            path: '/notifications',
+            builder: (c, s) => const PlaceholderPage(
+              title: 'Notifikasi',
+              note: 'Dibuat di tahap 7e.',
+            ),
+          ),
           GoRoute(path: '/profile', builder: (c, s) => const ProfilePage()),
         ],
       ),
@@ -76,11 +99,31 @@ class _MainShell extends StatelessWidget {
         selectedIndex: idx,
         onDestinationSelected: (i) => context.go(_tabs[i]),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Katalog'),
-          NavigationDestination(icon: Icon(Icons.card_giftcard_outlined), selectedIcon: Icon(Icons.card_giftcard), label: 'Hampers'),
-          NavigationDestination(icon: Icon(Icons.notifications_outlined), selectedIcon: Icon(Icons.notifications), label: 'Notifikasi'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profil'),
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book),
+            label: 'Katalog',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.card_giftcard_outlined),
+            selectedIcon: Icon(Icons.card_giftcard),
+            label: 'Hampers',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.notifications_outlined),
+            selectedIcon: Icon(Icons.notifications),
+            label: 'Notifikasi',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profil',
+          ),
         ],
       ),
     );

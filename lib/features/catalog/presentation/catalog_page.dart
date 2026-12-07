@@ -1,13 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../core/widgets/product_card.dart';
 import '../data/catalog_repository.dart';
 import '../data/models.dart';
 import '../../../core/widgets/cart_button.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../cart/logic/cart_provider.dart';
+
+import 'package:go_router/go_router.dart';
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({super.key});
@@ -30,8 +35,8 @@ class _CatalogPageState extends State<CatalogPage> {
     'rating': 'Rating tertinggi',
   };
 
-  Future<List<Product>> _fetch() => _repo.products(
-      categoryId: _categoryId, query: _search.text, sort: _sort);
+  Future<List<Product>> _fetch() =>
+      _repo.products(categoryId: _categoryId, query: _search.text, sort: _sort);
 
   void _reload() => setState(() => _products = _fetch());
 
@@ -54,7 +59,10 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-            appBar: AppBar(title: const Text('Katalog Produk'), actions: const [CartButton()]),
+      appBar: AppBar(
+        title: const Text('Katalog Produk'),
+        actions: const [CartButton()],
+      ),
       body: Column(
         children: [
           Padding(
@@ -73,7 +81,8 @@ class _CatalogPageState extends State<CatalogPage> {
                         onPressed: () {
                           _search.clear();
                           _reload();
-                        }),
+                        },
+                      ),
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -90,7 +99,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   children: [
                     for (final c in [
                       {'id': null, 'name': 'Semua'},
-                      ...cats
+                      ...cats,
                     ])
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
@@ -99,9 +108,10 @@ class _CatalogPageState extends State<CatalogPage> {
                           selected: _categoryId == c['id'],
                           selectedColor: AppColors.green,
                           labelStyle: TextStyle(
-                              color: _categoryId == c['id']
-                                  ? Colors.white
-                                  : AppColors.green),
+                            color: _categoryId == c['id']
+                                ? Colors.white
+                                : AppColors.green,
+                          ),
                           onSelected: (_) {
                             _categoryId = c['id'] as String?;
                             _reload();
@@ -120,17 +130,24 @@ class _CatalogPageState extends State<CatalogPage> {
                 FutureBuilder<List<Product>>(
                   future: _products,
                   builder: (_, s) => Text(
-                      s.hasData ? '${s.data!.length} Produk' : '',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, color: AppColors.green)),
+                    s.hasData ? '${s.data!.length} Produk' : '',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.green,
+                    ),
+                  ),
                 ),
                 const Spacer(),
                 DropdownButton<String>(
                   value: _sort,
                   underline: const SizedBox(),
                   items: _sorts.entries
-                      .map((e) =>
-                          DropdownMenuItem(value: e.key, child: Text(e.value)))
+                      .map(
+                        (e) => DropdownMenuItem(
+                          value: e.key,
+                          child: Text(e.value),
+                        ),
+                      )
                       .toList(),
                   onChanged: (v) {
                     _sort = v!;
@@ -149,8 +166,11 @@ class _CatalogPageState extends State<CatalogPage> {
                 }
                 if (snap.hasError) {
                   return Center(
-                      child: Text('Gagal memuat produk\n${snap.error}',
-                          textAlign: TextAlign.center));
+                    child: Text(
+                      'Gagal memuat produk\n${snap.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                  );
                 }
                 final items = snap.data!;
                 if (items.isEmpty) {
@@ -165,8 +185,11 @@ class _CatalogPageState extends State<CatalogPage> {
                     mainAxisSpacing: 12,
                   ),
                   itemCount: items.length,
-                  itemBuilder: (_, i) =>
-                      ProductCard(product: items[i], onAdd: () => _add(items[i])),
+                  itemBuilder: (_, i) => ProductCard(
+                    product: items[i],
+                    onAdd: () => _add(items[i]),
+                    onTap: () => context.push('/product/${items[i].id}'),
+                  ),
                 );
               },
             ),
