@@ -14,6 +14,12 @@ import '../../features/catalog/presentation/product_reviews_page.dart';
 import '../../features/catalog/presentation/store_detail_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../widgets/placeholder_page.dart';
+import '../../features/checkout/presentation/checkout_page.dart';
+import '../../features/checkout/presentation/order_success_page.dart';
+import '../../features/checkout/presentation/payment_page.dart';
+import '../../features/hampers/presentation/hampers_page.dart';
+import '../../features/profile/presentation/address_form_page.dart';
+import '../../features/profile/presentation/address_page.dart';
 
 const _tabs = ['/home', '/catalog', '/hampers', '/notifications', '/profile'];
 
@@ -53,6 +59,24 @@ GoRouter buildRouter(AuthProvider auth) {
       GoRoute(
         path: '/product/:id/reviews',
         builder: (c, s) => ProductReviewsPage(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/addresses',
+        builder: (c, s) =>
+            AddressPage(selectMode: s.uri.queryParameters['select'] == '1'),
+      ),
+      GoRoute(
+        path: '/addresses/form',
+        builder: (c, s) => const AddressFormPage(),
+      ),
+      GoRoute(path: '/checkout', builder: (c, s) => const CheckoutPage()),
+      GoRoute(
+        path: '/payment/:id',
+        builder: (c, s) => PaymentPage(orderId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/order-success/:id',
+        builder: (c, s) => OrderSuccessPage(orderId: s.pathParameters['id']!),
       ),
       GoRoute(
         path: '/store/:id',

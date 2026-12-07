@@ -45,5 +45,8 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+            <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="dana"/></intent>
+            <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="gojek"/></intent>
+            <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="ovo"/></intent>
     </queries>
 </manifest>

@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/helpers.dart';
 import '../logic/cart_provider.dart';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CartPage extends StatelessWidget {
   const CartPage({super.key});
@@ -323,7 +325,7 @@ class _Bottom extends StatelessWidget {
                     ),
                     onPressed: () => cart.selectedCount == 0
                         ? showMsg(context, 'Pilih minimal satu produk')
-                        : showMsg(context, 'Checkout dibuat di tahap 7b'),
+                        : context.push('/checkout'),
                     child: const Text('Checkout'),
                   ),
                 ),
@@ -332,7 +334,7 @@ class _Bottom extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () => cart.selectedCount == 0
                         ? showMsg(context, 'Pilih minimal satu produk')
-                        : showMsg(context, 'Atur hampers dibuat di tahap 7b'),
+                        : _toHamper(context),
                     child: const Text('Atur Hampers →'),
                   ),
                 ),
@@ -342,5 +344,16 @@ class _Bottom extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _toHamper(BuildContext context) async {
+  final cart = context.read<CartProvider>();
+  try {
+    await Supabase.instance.client.rpc('cart_to_hamper');
+    await cart.refresh();
+    if (context.mounted) context.go('/hampers');
+  } on PostgrestException catch (e) {
+    if (context.mounted) showMsg(context, e.message);
   }
 }
