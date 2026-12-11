@@ -8,6 +8,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/logic/auth_provider.dart';
 import 'features/cart/logic/cart_provider.dart';
+import 'features/notifications/logic/notif_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider(), lazy: false),
+        ChangeNotifierProvider(create: (_) => NotifProvider(), lazy: false),
       ],
       child: const SimpulMedanApp(),
     ),

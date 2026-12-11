@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/helpers.dart';
 import '../logic/auth_provider.dart';
@@ -17,7 +18,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _busy = false;
   bool _hide = true;
 
-    Future<void> _submit() async {
+  Future<void> _submit() async {
     final email = _email.text.trim();
     if (email.isEmpty || _pass.text.isEmpty) {
       showMsg(context, 'Email dan password wajib diisi');
@@ -36,11 +37,15 @@ class _LoginPageState extends State<LoginPage> {
       if (e.emailNotRegistered) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(e.message),
-            action: SnackBarAction(
-                label: 'Daftar', onPressed: () => context.go('/register')),
-          ));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(e.message),
+              action: SnackBarAction(
+                label: 'Daftar',
+                onPressed: () => context.go('/register'),
+              ),
+            ),
+          );
       } else {
         showMsg(context, e.message);
       }
@@ -68,17 +73,26 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.storefront, size: 56, color: AppColors.green),
+                  const Icon(
+                    Icons.storefront,
+                    size: 56,
+                    color: AppColors.green,
+                  ),
                   const SizedBox(height: 8),
-                  const Text('Simpul Medan',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.green)),
-                  const Text('Oleh-oleh Khas Medan',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.muted)),
+                  const Text(
+                    'Simpul Medan',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.green,
+                    ),
+                  ),
+                  const Text(
+                    'Oleh-oleh Khas Medan',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted),
+                  ),
                   const SizedBox(height: 32),
                   TextField(
                     controller: _email,
@@ -93,7 +107,9 @@ class _LoginPageState extends State<LoginPage> {
                     decoration: InputDecoration(
                       labelText: 'Password',
                       suffixIcon: IconButton(
-                        icon: Icon(_hide ? Icons.visibility_off : Icons.visibility),
+                        icon: Icon(
+                          _hide ? Icons.visibility_off : Icons.visibility,
+                        ),
                         onPressed: () => setState(() => _hide = !_hide),
                       ),
                     ),
@@ -106,12 +122,19 @@ class _LoginPageState extends State<LoginPage> {
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : const Text('Masuk'),
                   ),
                   TextButton(
                     onPressed: () => context.go('/register'),
                     child: const Text('Belum punya akun? Daftar'),
+                  ),
+                  TextButton(
+                    onPressed: () => context.go('/register-partner'),
+                    child: const Text('Punya toko UMKM? Daftar sebagai Mitra'),
                   ),
                 ],
               ),

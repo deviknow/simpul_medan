@@ -49,7 +49,7 @@ class _HomePageState extends State<HomePage> {
     try {
       await _repo.applyTemplate(t['id']);
       if (mounted) {
-        context.go('/hampers');
+        context.go('/hampers?from=template');
       }
     } on PostgrestException catch (e) {
       if (mounted) showMsg(context, e.message);

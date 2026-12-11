@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -58,8 +59,10 @@ class AuthProvider extends ChangeNotifier {
     // Langkah 1: cek email SEBELUM password diproses
     bool registered;
     try {
-      final res =
-          await _client.rpc('email_registered', params: {'p_email': mail});
+      final res = await _client.rpc(
+        'email_registered',
+        params: {'p_email': mail},
+      );
       registered = res == true;
     } on PostgrestException catch (e) {
       throw AuthFailure('Pengecekan email gagal (${e.code}): ${e.message}');
@@ -68,8 +71,9 @@ class AuthProvider extends ChangeNotifier {
     }
     if (!registered) {
       throw AuthFailure(
-          'Email ini belum terdaftar. Silakan daftar terlebih dahulu.',
-          emailNotRegistered: true);
+        'Email ini belum terdaftar. Silakan daftar terlebih dahulu.',
+        emailNotRegistered: true,
+      );
     }
 
     // Langkah 2: email ada, baru cek password
@@ -81,10 +85,14 @@ class AuthProvider extends ChangeNotifier {
         throw AuthFailure('Password salah. Silakan coba lagi.');
       }
       if (m.contains('not confirmed')) {
-        throw AuthFailure('Email belum dikonfirmasi. Periksa kotak masuk emailmu.');
+        throw AuthFailure(
+          'Email belum dikonfirmasi. Periksa kotak masuk emailmu.',
+        );
       }
       if (m.contains('rate limit') || m.contains('too many')) {
-        throw AuthFailure('Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.');
+        throw AuthFailure(
+          'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+        );
       }
       throw AuthFailure('Gagal masuk. Silakan coba lagi.');
     } catch (_) {
@@ -93,7 +101,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> signUp(
-      String name, String email, String phone, String password) async {
+    String name,
+    String email,
+    String phone,
+    String password,
+  ) async {
     try {
       await _client.auth.signUp(
         email: email.trim(),
@@ -106,15 +118,20 @@ class AuthProvider extends ChangeNotifier {
         throw AuthFailure('Email ini sudah terdaftar. Silakan masuk.');
       }
       if (m.contains('password')) {
-        throw AuthFailure('Password terlalu lemah. Gunakan minimal 6 karakter.');
+        throw AuthFailure(
+          'Password terlalu lemah. Gunakan minimal 6 karakter.',
+        );
       }
       if (m.contains('rate limit')) {
-        throw AuthFailure('Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.');
+        throw AuthFailure(
+          'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+        );
       }
       throw AuthFailure('Gagal mendaftar: ${e.message}');
     }
   }
 
+  Future<void> refreshProfile() => _loadProfile();
   Future<void> signOut() => _client.auth.signOut();
 
   @override

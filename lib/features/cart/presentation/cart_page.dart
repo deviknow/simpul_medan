@@ -352,7 +352,7 @@ Future<void> _toHamper(BuildContext context) async {
   try {
     await Supabase.instance.client.rpc('cart_to_hamper');
     await cart.refresh();
-    if (context.mounted) context.go('/hampers');
+    if (context.mounted) context.go('/hampers?from=cart');
   } on PostgrestException catch (e) {
     if (context.mounted) showMsg(context, e.message);
   }

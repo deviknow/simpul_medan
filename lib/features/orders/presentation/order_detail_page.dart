@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../core/utils/status.dart';
+import '../../../core/widgets/order_widgets.dart';
 
 class OrderDetailPage extends StatefulWidget {
   final String id;
@@ -364,6 +365,37 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                     ],
                   ),
                 ),
+                if (st == 'menunggu_pembayaran')
+                  _card(
+                    Countdown(
+                      expiresAt: o['expires_at'],
+                      big: true,
+                      onExpired: _reload,
+                    ),
+                  ),
+                _card(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Status Pesanan',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.green,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OrderTimeline(order: o, storeOrders: sos, hampers: hs),
+                      if (st == 'selesai' ||
+                          st == 'dibatalkan' ||
+                          st == 'kedaluwarsa')
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: BuyAgainButton(orderId: widget.id),
+                        ),
+                    ],
+                  ),
+                ),
                 for (final s in directs)
                   Builder(
                     builder: (_) {
@@ -449,9 +481,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                 style: const TextStyle(fontSize: 12),
                               ),
                             const SizedBox(height: 10),
-                            const Text(
-                              'Pengumpulan produk dari toko',
-                              style: TextStyle(
+                            Text(
+                              'Pengumpulan produk dari toko  (${supplies.where((s) => s['status'] == 'diterima_admin').length}/${supplies.length} diterima Admin)',
+                              style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.green,
                               ),

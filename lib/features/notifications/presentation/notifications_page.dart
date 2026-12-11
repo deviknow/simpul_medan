@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../auth/logic/auth_provider.dart';
+import '../logic/notif_provider.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -11,20 +13,7 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  final _db = Supabase.instance.client;
-  late Future<List<Map<String, dynamic>>> _future = _load();
   bool _onlyOrders = false;
-
-  Future<List<Map<String, dynamic>>> _load() async {
-    final d = await _db
-        .from('notifications')
-        .select('id,type,title,body,ref_order_id,is_read,created_at,user_id')
-        .order('created_at', ascending: false)
-        .limit(100);
-    return List<Map<String, dynamic>>.from(d);
-  }
-
-  void _reload() => setState(() => _future = _load());
 
   String _ago(String iso) {
     final d = DateTime.now().difference(DateTime.parse(iso).toLocal());
@@ -42,24 +31,31 @@ class _NotificationsPageState extends State<NotificationsPage> {
   };
 
   Future<void> _open(Map<String, dynamic> n) async {
-    if (n['is_read'] == false && n['user_id'] != null) {
-      try {
-        await _db
-            .from('notifications')
-            .update({'is_read': true})
-            .eq('id', n['id']);
-      } catch (_) {}
+    final np = context.read<NotifProvider>();
+    final staff = context.read<AuthProvider>().isStaff;
+    await np.markRead(n);
+    if (!staff && n['ref_order_id'] != null && mounted) {
+      context.push('/orders/${n['ref_order_id']}');
     }
-    if (n['ref_order_id'] != null && mounted) {
-      await context.push('/orders/${n['ref_order_id']}');
-    }
-    _reload();
   }
 
   @override
   Widget build(BuildContext context) {
+    final np = context.watch<NotifProvider>();
+    final list = np.items
+        .where((n) => !_onlyOrders || n['type'] != 'promo')
+        .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifikasi')),
+      appBar: AppBar(
+        title: const Text('Notifikasi'),
+        actions: [
+          if (np.unread > 0)
+            TextButton(
+              onPressed: np.markAllRead,
+              child: const Text('Tandai dibaca'),
+            ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -74,108 +70,103 @@ class _NotificationsPageState extends State<NotificationsPage> {
             ),
           ),
           Expanded(
-            child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: _future,
-              builder: (context, snap) {
-                if (snap.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snap.hasError) {
-                  return Center(
-                    child: Text('Gagal memuat notifikasi\n${snap.error}'),
-                  );
-                }
-                final list = snap.data!
-                    .where((n) => !_onlyOrders || n['type'] != 'promo')
-                    .toList();
-                if (list.isEmpty) {
-                  return const Center(child: Text('Belum ada notifikasi'));
-                }
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    _reload();
-                    await _future;
-                  },
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: list.length,
-                    itemBuilder: (_, i) {
-                      final n = list[i];
-                      final unread =
-                          n['is_read'] == false && n['user_id'] != null;
-                      return GestureDetector(
-                        onTap: () => _open(n),
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: unread ? AppColors.soft : Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: AppColors.peach,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  _icon(n['type']),
-                                  color: AppColors.orange,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      n['title'],
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.green,
-                                      ),
-                                    ),
-                                    if (n['body'] != null)
-                                      Text(
-                                        n['body'],
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          color: AppColors.muted,
+            child: np.loading
+                ? const Center(child: CircularProgressIndicator())
+                : np.error != null && np.items.isEmpty
+                ? Center(child: Text('Gagal memuat notifikasi\n${np.error}'))
+                : RefreshIndicator(
+                    onRefresh: np.refresh,
+                    child: list.isEmpty
+                        ? ListView(
+                            children: const [
+                              SizedBox(height: 120),
+                              Center(child: Text('Belum ada notifikasi')),
+                            ],
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: list.length,
+                            itemBuilder: (_, i) {
+                              final n = list[i];
+                              final unread =
+                                  n['is_read'] == false && n['user_id'] != null;
+                              return GestureDetector(
+                                onTap: () => _open(n),
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: unread
+                                        ? AppColors.soft
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.peach,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          _icon(n['type']),
+                                          color: AppColors.orange,
                                         ),
                                       ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _ago(n['created_at']),
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.muted,
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              n['title'],
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                color: AppColors.green,
+                                              ),
+                                            ),
+                                            if (n['body'] != null)
+                                              Text(
+                                                n['body'],
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  color: AppColors.muted,
+                                                ),
+                                              ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              _ago(n['created_at']),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: AppColors.muted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (unread)
-                                Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.orange,
-                                    shape: BoxShape.circle,
+                                      if (unread)
+                                        Container(
+                                          width: 10,
+                                          height: 10,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.orange,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
-                            ],
+                              );
+                            },
                           ),
-                        ),
-                      );
-                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),

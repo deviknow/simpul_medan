@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/helpers.dart';
+import '../../../core/widgets/order_widgets.dart';
 
 class PaymentPage extends StatefulWidget {
   final String orderId;
@@ -15,9 +16,13 @@ class PaymentPage extends StatefulWidget {
 
 class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
   final _db = Supabase.instance.client;
-  Map<String, dynamic>? _o, _method;
-  String? _err;
+  Map<String, dynamic>? _o;
+  List<Map<String, dynamic>> _methods = [];
+  String? _code, _err;
   bool _launched = false, _verifying = false, _busy = false;
+
+  Map<String, dynamic>? get _method =>
+      _methods.where((m) => m['code'] == _code).firstOrNull;
 
   @override
   void initState() {
@@ -34,10 +39,8 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // pengguna kembali dari aplikasi e-wallet -> dianggap pembayaran selesai
-    if (state == AppLifecycleState.resumed && _launched && !_verifying) {
-      _pay();
-    }
+    // kembali dari aplikasi e-wallet -> pembayaran dianggap selesai
+    if (state == AppLifecycleState.resumed && _launched && !_verifying) _pay();
   }
 
   Future<void> _load() async {
@@ -49,24 +52,38 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           )
           .eq('id', widget.orderId)
           .single();
+      final m = await _db
+          .from('payment_methods')
+          .select('code,name,description,url_scheme')
+          .eq('is_active', true);
       final pay = o['payments'];
       final code = pay is List
           ? (pay.isEmpty ? null : pay.first['method_code'])
           : pay?['method_code'];
-      final m = code == null
-          ? null
-          : await _db
-                .from('payment_methods')
-                .select('code,name,url_scheme')
-                .eq('code', code)
-                .maybeSingle();
       if (!mounted) return;
       setState(() {
         _o = o;
-        _method = m;
+        _methods = List<Map<String, dynamic>>.from(m);
+        _code = code;
       });
     } catch (_) {
       if (mounted) setState(() => _err = 'Pesanan tidak ditemukan');
+    }
+  }
+
+  Future<void> _select(String code) async {
+    final old = _code;
+    setState(() => _code = code);
+    try {
+      await _db.rpc(
+        'change_payment_method',
+        params: {'p_order_id': widget.orderId, 'p_code': code},
+      );
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        setState(() => _code = old);
+        showMsg(context, e.message);
+      }
     }
   }
 
@@ -141,7 +158,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final o = _o;
     return Scaffold(
-      appBar: AppBar(title: const Text('Selesaikan Pembayaran')),
+      appBar: AppBar(title: const Text('Pembayaran')),
       body: _err != null
           ? Center(child: Text(_err!))
           : o == null
@@ -163,9 +180,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
 
   Widget _content(Map<String, dynamic> o) {
     final pending = o['status'] == 'menunggu_pembayaran';
-    final exp = DateTime.parse(o['expires_at']).toLocal();
-    final expired = exp.isBefore(DateTime.now());
-    final name = _method?['name'] ?? 'E-Wallet';
+    final expired = DateTime.parse(o['expires_at']).isBefore(DateTime.now());
 
     if (!pending || expired) {
       return Center(
@@ -177,12 +192,16 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
               Text(
                 expired && pending
                     ? 'Pesanan ${o['order_number']} sudah kedaluwarsa.'
-                    : 'Pesanan ${o['order_number']} berstatus ${o['status']}.',
+                    : 'Pesanan ${o['order_number']} sudah ${o['status']}.',
                 textAlign: TextAlign.center,
               ),
-              TextButton(
-                onPressed: () => context.go('/home'),
-                child: const Text('Kembali ke Home'),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(200, 46),
+                ),
+                onPressed: () => context.go('/orders/${widget.orderId}'),
+                child: const Text('Lihat Pesanan'),
               ),
             ],
           ),
@@ -190,8 +209,9 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
       );
     }
 
+    final name = _method?['name'] ?? 'E-Wallet';
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       children: [
         Container(
           padding: const EdgeInsets.all(20),
@@ -201,11 +221,18 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           ),
           child: Column(
             children: [
+              Countdown(
+                expiresAt: o['expires_at'],
+                big: true,
+                prefix: 'Selesaikan dalam ',
+                onExpired: _load,
+              ),
+              const SizedBox(height: 14),
               const Text(
                 'Total Pembayaran',
                 style: TextStyle(color: AppColors.muted),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(
                 rupiah(o['grand_total']),
                 style: const TextStyle(
@@ -214,35 +241,104 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
                   color: AppColors.orange,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Text(
                 'No. Pesanan ${o['order_number']}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              Text(
-                'Metode: $name',
-                style: const TextStyle(color: AppColors.muted),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Bayar sebelum ${exp.day}/${exp.month}/${exp.year} ${exp.hour.toString().padLeft(2, '0')}:${exp.minute.toString().padLeft(2, '0')}',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Metode Pembayaran',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.green,
+                ),
+              ),
+              const Divider(height: 18),
+              for (final m in _methods)
+                InkWell(
+                  onTap: () => _select(m['code']),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.orange,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            (m['name'] as String).substring(0, 1),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                m['name'],
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                m['description'] ?? '',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          _code == m['code']
+                              ? Icons.check_circle
+                              : Icons.circle_outlined,
+                          color: _code == m['code']
+                              ? AppColors.green
+                              : AppColors.muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         ElevatedButton(
           onPressed: _openWallet,
           child: Text('Bayar dengan $name'),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Aplikasi $name akan terbuka. Setelah selesai, tutup atau kembali ke Simpul Medan dan pembayaran otomatis dikonfirmasi.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: AppColors.muted),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
+          child: Text(
+            'Aplikasi $name akan terbuka. Setelah selesai, kembali ke Simpul Medan dan pembayaran otomatis dikonfirmasi.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
         ),
-        const SizedBox(height: 16),
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
@@ -255,7 +351,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           onPressed: _pay,
           child: const Text('Simulasikan pembayaran (tanpa aplikasi)'),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         TextButton(
           onPressed: _busy ? null : _cancel,
           child: const Text(
@@ -264,8 +360,8 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           ),
         ),
         TextButton(
-          onPressed: () => context.go('/home'),
-          child: const Text('Bayar nanti'),
+          onPressed: () => context.go('/orders'),
+          child: const Text('Bayar nanti (lihat di Pesanan Saya)'),
         ),
       ],
     );
