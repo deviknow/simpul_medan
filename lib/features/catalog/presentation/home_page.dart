@@ -5,12 +5,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/helpers.dart';
+import '../../../core/utils/live_reload.dart';
 import '../../../core/widgets/banner_carousel.dart';
 import '../../../core/widgets/cart_button.dart';
 import '../../../core/widgets/product_card.dart';
 import '../../cart/logic/cart_provider.dart';
 import '../data/catalog_repository.dart';
 import '../data/models.dart';
+import '../../../core/utils/live_reload.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -18,7 +20,19 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with LiveReload<HomePage> {
+  @override
+  List<String> get liveTables => [
+    'banners',
+    'hamper_templates',
+    'hamper_template_items',
+    'box_types',
+    'products',
+    'stores',
+  ];
+  @override
+  void liveRefresh() => setState(() => _future = _load());
+
   final _repo = CatalogRepository();
   late Future<List<Object?>> _future = _load();
 
@@ -48,9 +62,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _useTemplate(Map<String, dynamic> t) async {
     try {
       await _repo.applyTemplate(t['id']);
-      if (mounted) {
-        context.go('/hampers?from=template');
-      }
+      if (mounted) context.go('/hampers?from=template');
     } on PostgrestException catch (e) {
       if (mounted) showMsg(context, e.message);
     }
@@ -121,6 +133,28 @@ class _HomePageState extends State<HomePage> {
     actions: const [CartButton(onDark: true)],
   );
 
+  Widget _templateImage(Map<String, dynamic> t) {
+    final img = t['image_url'] as String?;
+    final fallback = Container(
+      color: AppColors.peach,
+      child: const Icon(Icons.card_giftcard, color: AppColors.orange),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        width: 72,
+        height: 72,
+        child: (img != null && img.isNotEmpty)
+            ? Image.network(
+                img,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => fallback,
+              )
+            : fallback,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -128,7 +162,7 @@ class _HomePageState extends State<HomePage> {
       body: FutureBuilder<List<Object?>>(
         future: _future,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
+          if (snap.connectionState != ConnectionState.done && !snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
@@ -198,18 +232,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: AppColors.peach,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Icon(
-                              Icons.card_giftcard,
-                              color: AppColors.orange,
-                            ),
-                          ),
+                          _templateImage(t),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -243,7 +266,7 @@ class _HomePageState extends State<HomePage> {
                           ElevatedButton(
                             onPressed: () => _useTemplate(t),
                             style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(90, 38),
+                              minimumSize: const Size(80, 38),
                             ),
                             child: const Text(
                               'Pakai',

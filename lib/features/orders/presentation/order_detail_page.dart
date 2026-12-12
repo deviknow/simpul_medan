@@ -391,7 +391,18 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                           st == 'kedaluwarsa')
                         Padding(
                           padding: const EdgeInsets.only(top: 12),
-                          child: BuyAgainButton(orderId: widget.id),
+                          child: Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              if (st == 'selesai')
+                                ReviewButton(
+                                  orderId: widget.id,
+                                  onDone: _reload,
+                                ),
+                              BuyAgainButton(orderId: widget.id),
+                            ],
+                          ),
                         ),
                     ],
                   ),

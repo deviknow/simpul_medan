@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'live_reload.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -10,7 +11,12 @@ class AdminProductsPage extends StatefulWidget {
   State<AdminProductsPage> createState() => _AdminProductsPageState();
 }
 
-class _AdminProductsPageState extends State<AdminProductsPage> {
+class _AdminProductsPageState extends State<AdminProductsPage> with LiveReload<AdminProductsPage> {
+  @override
+  List<String> get liveTables => ['products', 'stores'];
+  @override
+  void liveRefresh() => _reload();
+
   final _db = Supabase.instance.client;
   final _q = TextEditingController();
   late Future<List<Map<String, dynamic>>> _future = _load();
@@ -71,7 +77,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
           child: FutureBuilder<List<Map<String, dynamic>>>(
             future: _future,
             builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) {
+              if (snap.connectionState != ConnectionState.done && !snap.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snap.hasError)

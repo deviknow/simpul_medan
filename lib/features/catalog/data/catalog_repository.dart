@@ -79,7 +79,7 @@ class CatalogRepository {
     final d = await _db
         .from('hamper_templates')
         .select(
-          'id,name,description,box_types(name,price),hamper_template_items(quantity,products(price))',
+          'id,name,description,image_url,box_types(name,price),hamper_template_items(quantity,products(price))',
         )
         .eq('is_active', true);
     return List<Map<String, dynamic>>.from(d).map((t) {
@@ -93,17 +93,20 @@ class CatalogRepository {
     }).toList();
   }
 
+  Future<void> applyTemplate(String templateId) async {
+    await _db.rpc(
+      'hamper_release',
+    ); // buang draf lama, kembalikan produk keranjang
+    await _db.rpc(
+      'apply_hamper_template',
+      params: {'p_template_id': templateId},
+    );
+  }
+
   Future<void> addToCart(String productId, {int qty = 1}) async {
     await _db.rpc(
       'add_to_cart',
       params: {'p_product_id': productId, 'p_qty': qty},
-    );
-  }
-
-  Future<void> applyTemplate(String templateId) async {
-    await _db.rpc(
-      'apply_hamper_template',
-      params: {'p_template_id': templateId},
     );
   }
 }

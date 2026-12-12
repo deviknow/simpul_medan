@@ -229,7 +229,14 @@ class _OrdersPageState extends State<OrdersPage> {
                 alignment: Alignment.centerRight,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: BuyAgainButton(orderId: o['id']),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      if (t == 'selesai')
+                        ReviewButton(orderId: o['id'], onDone: _refresh),
+                      BuyAgainButton(orderId: o['id']),
+                    ],
+                  ),
                 ),
               ),
           ],

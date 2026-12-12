@@ -28,6 +28,8 @@ import 'package:provider/provider.dart';
 
 import '../../features/notifications/logic/notif_provider.dart';
 
+import '../../features/orders/presentation/review_page.dart';
+
 const _tabs = ['/home', '/catalog', '/hampers', '/notifications', '/profile'];
 
 GoRouter buildRouter(AuthProvider auth) {
@@ -102,6 +104,10 @@ GoRouter buildRouter(AuthProvider auth) {
       GoRoute(
         path: '/orders/:id',
         builder: (c, s) => OrderDetailPage(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/orders/:id/review',
+        builder: (c, s) => ReviewPage(orderId: s.pathParameters['id']!),
       ),
       ShellRoute(
         builder: (c, s, child) =>

@@ -247,3 +247,23 @@ class _BuyAgainButtonState extends State<BuyAgainButton> {
     child: const Text('Beli Lagi'),
   );
 }
+
+class ReviewButton extends StatelessWidget {
+  final String orderId;
+  final VoidCallback? onDone;
+  const ReviewButton({super.key, required this.orderId, this.onDone});
+
+  @override
+  Widget build(BuildContext context) => ElevatedButton.icon(
+    style: ElevatedButton.styleFrom(
+      minimumSize: const Size(130, 38),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    onPressed: () async {
+      final r = await context.push<bool>('/orders/$orderId/review');
+      if (r == true) onDone?.call();
+    },
+    icon: const Icon(Icons.star_outline, size: 18),
+    label: const Text('Beri Penilaian'),
+  );
+}
